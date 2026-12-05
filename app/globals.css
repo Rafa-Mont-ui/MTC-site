@@ -1,26 +1,460 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Telas com altura folgada (ex.: lg:tall:flex) */
+@custom-variant tall (@media (min-height: 820px));
+
+/* ==========================================================================
+   MTC — Design tokens (identidade visual provisória)
+   Grafite industrial + cobre de enrolamento + ciano "energia" (uso pontual)
+   Contrastes verificados para WCAG 2.2 AA nos pares usados.
+   ========================================================================== */
+
+@theme {
+  --color-ink-950: #07090c;
+  --color-ink-900: #0c1015;
+  --color-ink-850: #11161d;
+  --color-ink-800: #161c24;
+  --color-ink-700: #222a35;
+  --color-ink-600: #2f3946;
+
+  --color-steel-500: #5d6876;
+  --color-steel-400: #8792a0;
+  --color-steel-300: #aab3bf;
+  --color-steel-200: #ccd2da;
+
+  --color-paper-50: #faf8f5;
+  --color-paper-100: #f3f0eb;
+  --color-paper-200: #e7e2da;
+  --color-paper-300: #d6cfc4;
+
+  --color-copper-300: #f0b98e;
+  --color-copper-400: #e08a4c;
+  --color-copper-500: #c96a2c;
+  --color-copper-600: #a4521f;
+  --color-copper-700: #7f3f18;
+
+  --color-volt-400: #5fd3f0;
+  --color-whats-500: #1fa855;
+  --color-whats-600: #188a45;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --header-h: 72px;
+  --section-y: clamp(5rem, 10vw, 9.5rem);
+  interpolate-size: allow-keywords;
+  color-scheme: light;
+}
+
+/* ---------- Base ---------- */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background: var(--color-paper-100);
+    color: var(--color-ink-900);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+  }
+
+  ::selection {
+    background: var(--color-copper-500);
+    color: var(--color-ink-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-copper-400);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  [id] {
+    scroll-margin-top: calc(var(--header-h) + 16px);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  /* Rede de segurança para palavras longas na fonte expandida em telas estreitas */
+  @media (max-width: 639px) {
+    h1,
+    h2 {
+      hyphens: auto;
+      overflow-wrap: break-word;
+    }
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ---------- Lenis (scroll suave) ---------- */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* ---------- Layout ---------- */
+@utility container-x {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 1320px;
+  padding-inline: clamp(1.25rem, 4vw, 3rem);
+}
+
+@utility section-y {
+  padding-block: var(--section-y);
+}
+
+/* ---------- Tipografia ---------- */
+@utility font-display {
+  font-family: var(--font-sans);
+  font-stretch: 118%;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+/* Título principal do hero — é aqui que se ajusta o tamanho no desktop/tablet.
+   clamp(MÍNIMO, IDEAL, MÁXIMO): o IDEAL usa o menor entre a largura (vw) e a
+   altura (svh) da tela, para o título caber em notebooks de tela baixa.
+   No celular (< 640px) vale o max-sm:text-[...] do h1 em Hero.tsx. */
+@utility text-display-xl {
+  font-size: clamp(2.5rem, min(5vw, 8.5svh), 4.75rem);
+  line-height: 0.98;
+}
+
+@utility text-display-lg {
+  font-size: clamp(2.1rem, 4.4vw, 4.1rem);
+  line-height: 1.02;
+}
+
+@utility text-display-md {
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
+  line-height: 1.12;
+}
+
+@utility text-lead {
+  font-size: clamp(1.05rem, 1.25vw, 1.25rem);
+  line-height: 1.6;
+}
+
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  &::before {
+    content: "";
+    width: 1.75rem;
+    height: 1px;
+    background: currentColor;
+    opacity: 0.6;
+  }
+}
+
+/* ---------- Botões ---------- */
+@utility btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0.85rem 1.5rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.975rem;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.25s var(--ease-out-expo),
+    color 0.25s var(--ease-out-expo),
+    border-color 0.25s var(--ease-out-expo),
+    transform 0.25s var(--ease-out-expo);
+
+  &:active {
+    transform: translateY(1px) scale(0.99);
+  }
+
+  & svg {
+    transition: transform 0.35s var(--ease-out-expo);
+  }
+  &:hover svg.arrow {
+    transform: translateX(3px);
+  }
+}
+
+@utility btn-primary {
+  background: var(--color-copper-500);
+  color: var(--color-ink-950);
+  &:hover {
+    background: var(--color-copper-400);
+  }
+}
+
+@utility btn-dark {
+  background: var(--color-ink-900);
+  color: var(--color-paper-50);
+  &:hover {
+    background: var(--color-ink-700);
+  }
+}
+
+@utility btn-ghost-light {
+  border: 1px solid rgb(255 255 255 / 0.22);
+  color: var(--color-paper-50);
+  &:hover {
+    border-color: rgb(255 255 255 / 0.5);
+    background: rgb(255 255 255 / 0.06);
+  }
+}
+
+@utility btn-ghost-dark {
+  border: 1px solid rgb(12 16 21 / 0.2);
+  color: var(--color-ink-900);
+  &:hover {
+    border-color: rgb(12 16 21 / 0.5);
+    background: rgb(12 16 21 / 0.04);
+  }
+}
+
+@utility btn-whats {
+  background: var(--color-whats-600);
+  color: #fff;
+  &:hover {
+    background: var(--color-whats-500);
+  }
+}
+
+/* ---------- Fundos ---------- */
+@utility bg-blueprint {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+@utility bg-blueprint-light {
+  background-image:
+    linear-gradient(to right, rgb(12 16 21 / 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(12 16 21 / 0.055) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* ---------- Cartões com "spotlight" que segue o ponteiro ---------- */
+.spotlight {
+  position: relative;
+  isolation: isolate;
+}
+.spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    420px circle at var(--mx, 50%) var(--my, 50%),
+    rgb(201 106 44 / 0.16),
+    transparent 45%
+  );
+  opacity: 0;
+  transition: opacity 0.35s var(--ease-out-expo);
+}
+.spotlight:hover::before {
+  opacity: 1;
+}
+
+/* ---------- Marquee ---------- */
+.marquee {
+  display: flex;
+  overflow: hidden;
+  user-select: none;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.marquee-track {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-width: 100%;
+  justify-content: space-around;
+  animation: marquee var(--marquee-duration, 45s) linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* ---------- FAQ (details nativo, com animação progressiva) ---------- */
+.faq-item::details-content {
+  block-size: 0;
+  overflow: hidden;
+  transition:
+    block-size 0.45s var(--ease-out-expo),
+    content-visibility 0.45s allow-discrete;
+}
+.faq-item[open]::details-content {
+  block-size: auto;
+}
+.faq-item summary {
+  list-style: none;
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item .faq-icon {
+  transition: transform 0.45s var(--ease-out-expo);
+}
+.faq-item[open] .faq-icon {
+  transform: rotate(45deg);
+}
+
+/* ---------- Hero / anatomia do motor ----------
+   Sem JS (ou com movimento reduzido) as etapas aparecem como uma lista
+   abaixo do hero. Com JS + movimento, o GSAP fixa a seção e as etapas
+   passam a ser sobrepostas e trocadas conforme o scroll. */
+.hero[data-enhanced] .hero-stage {
+  height: 100svh;
+  overflow: hidden;
+}
+.hero[data-enhanced] .anatomy {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  background: none;
+  padding: 0;
+}
+/* título continua disponível para leitores de tela */
+.hero[data-enhanced] .anatomy-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.hero[data-enhanced] .anatomy-container {
+  height: 100%;
+}
+.hero[data-enhanced] .anatomy-list {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+.hero[data-enhanced] .anatomy-item {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Mobile: fica acima da barra fixa de Ligar/WhatsApp (~73px + safe area) */
+  bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: auto;
+}
+@media (min-width: 1024px) {
+  .hero[data-enhanced] .anatomy-item {
+    right: auto;
+    width: 27rem;
+    bottom: 13svh;
+  }
+}
+.hero[data-enhanced] .anatomy-hud {
+  display: flex;
+}
+
+@keyframes scroll-hint {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(200%);
+  }
+}
+
+/* Entrada do hero: escondido só quando há JS e movimento permitido.
+   Se o JS falhar, a animação de segurança revela o conteúdo. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-intro] {
+    opacity: 0;
+    animation: intro-fallback 0.8s ease 2.8s forwards;
+  }
+}
+@keyframes intro-fallback {
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- Menu mobile (dialog nativo) ---------- */
+.mobile-menu {
+  opacity: 0;
+  translate: 0 -12px;
+  transition:
+    opacity 0.35s var(--ease-out-expo),
+    translate 0.35s var(--ease-out-expo),
+    overlay 0.35s allow-discrete,
+    display 0.35s allow-discrete;
+}
+.mobile-menu[open] {
+  opacity: 1;
+  translate: 0 0;
+}
+@starting-style {
+  .mobile-menu[open] {
+    opacity: 0;
+    translate: 0 -12px;
+  }
+}
+
+/* Alvos de âncora recebem foco programático sem contorno visual */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* ---------- Movimento reduzido ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .marquee-track {
+    animation: none;
+  }
 }
